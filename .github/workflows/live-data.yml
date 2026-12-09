@@ -1,9 +1,9 @@
-# Collects open data every 5 minutes and publishes it to the "data" branch (one commit, force-pushed).
+# Collects open data once every 2 hours and publishes it to the "data" branch (one commit, force-pushed).
 # The site reads https://raw.githubusercontent.com/ArmaniMachinena/worldnow-web/data/*.json
-# Every source is refreshed at least every 2 hours (fast ones every 5–30 minutes).
-# GitHub's own schedule is unreliable (runs every 4–8 hours since mid-November), so each run keeps
-# collecting for ~115 minutes and then starts the next run itself (relay). The 2-hour schedule stays
+# GitHub's own schedule is unreliable (runs every 4–8 hours since mid-November), so each run collects once,
+# waits until the 2-hour mark and then starts the next run itself (relay). The 2-hour schedule stays
 # as a backup that restarts the chain if it ever breaks. Public repository: Actions minutes are free.
+# 09.12.2026: switched from every 5 minutes to every 2 hours at the owner's request.
 name: live-data
 on:
   schedule:
@@ -30,25 +30,23 @@ jobs:
           mkdir -p out && cp prev/*.json out/ 2>/dev/null || true
       - name: Python packages
         run: pip install --quiet h3 || true
-      - name: Collect and publish every 5 minutes
+      - name: Collect and publish (once per 2 hours)
         env:
           OPENSKY_ID: ${{ secrets.OPENSKY_ID }}
           OPENSKY_SECRET: ${{ secrets.OPENSKY_SECRET }}
           FIRMS_KEY: ${{ secrets.FIRMS_KEY }}
         run: |
-          start=$(date +%s)
-          while :; do
-            t0=$(date +%s)
-            python3 src/collector/collect.py prev out || true
-            rm -rf pub && mkdir pub && cp out/*.json pub/
-            (cd pub && git init --quiet -b data && git add -A \
-              && git -c user.name="worldnow-bot" -c user.email="worldnow-bot@users.noreply.github.com" commit --quiet -m "data $(date -u +%FT%TZ)" \
-              && git push --quiet --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" data) || echo "push failed"
-            rm -rf prev && cp -r out prev
-            now=$(date +%s)
-            [ $((now - start)) -gt 6900 ] && break
-            sleep $(( 300 - (now - t0) > 10 ? 300 - (now - t0) : 10 ))
-          done
+          echo "START=$(date +%s)" >> "$GITHUB_ENV"
+          python3 src/collector/collect.py prev out || true
+          rm -rf pub && mkdir pub && cp out/*.json pub/
+          (cd pub && git init --quiet -b data && git add -A \
+            && git -c user.name="worldnow-bot" -c user.email="worldnow-bot@users.noreply.github.com" commit --quiet -m "data $(date -u +%FT%TZ)" \
+            && git push --quiet --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" data) || echo "push failed"
+      - name: Wait until the 2-hour mark
+        if: always()
+        run: |
+          left=$(( 7080 - ($(date +%s) - ${START:-$(date +%s)}) ))
+          [ "$left" -gt 0 ] && sleep "$left" || true
       - name: Start the next run (relay, keeps the 2-hour cycle going)
         if: always()
         env:
