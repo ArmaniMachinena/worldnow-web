@@ -1294,11 +1294,11 @@ def main():
     step(fast, 'sirens', 5, sirens)
     step(fast, 'origins', 15, origins)
     step(fast, 'radar', 10, radar)
-    step(mid, 'gdacs', 30, gdacs)
+    step(mid, 'gdacs', 10, gdacs)
     step(mid, 'eonet', 60, eonet)
     step(mid, 'fires', 30, fires)
-    step(mid, 'kznews', 30, kznews)
-    step(mid, 'incidents', 30, incidents)
+    step(mid, 'kznews', 10, kznews)
+    step(mid, 'incidents', 10, incidents)
     step(wx, 'weather', 60, weather)
     if 'kuiper' not in json.dumps([x[1] for x in slow.get('sats', [])[:1]]) and not slow.get('satGroupsV2'):
         slow.get('_at', {}).pop('sats', None); slow['satGroupsV2'] = 1
@@ -1313,7 +1313,7 @@ def main():
     step(mid, 'outages', 30, outages)
     step(slow, 'gpsjam', 120, gpsjam)
     step(fast, 'apstat', 10, apstat)
-    step(mid, 'apnews', 30, lambda p: apnews(p, fast))
+    step(mid, 'apnews', 10, lambda p: apnews(p, fast))
     step(mid, 'trans', 10, lambda p: trans(p, slow))
     for name, part in (('fast.json', fast), ('mid.json', mid), ('slow.json', slow), ('weather.json', wx), ('cams.json', cm), ('places.json', pl)):
         part['gen'] = int(NOW)
